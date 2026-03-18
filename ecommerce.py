@@ -1,15 +1,9 @@
-import tkinter as tk
-from tkinter import simpledialog, messagebox
 import math
 import sys
 
 class EcommerceApp:
-    def __init__(self, root):
-        self.root = root
-        self.root.title("E-Commerce Analytics System")
-        self.root.geometry("650x500")
-        
-        # Part A – Product Catalog (Data Structures)
+    def __init__(self):
+        # Product Catalog with initial inventory
         self.product_catalog = {
             "E101": ("Laptop", 65000.0, 8),
             "E102": ("Smartphone", 30000.0, 12),
@@ -17,100 +11,68 @@ class EcommerceApp:
             "E104": ("Headphones", 2500.0, 25)
         }
         
-        # Store orders (Part C)
+        # In-memory storage for current session's orders
         self.orders = []
-        
-        self.setup_ui()
-
-    def setup_ui(self):
-        """Sets up the Tkinter User Interface Layout."""
-        # Top Header
-        header_frame = tk.Frame(self.root, bg="#2c3e50")
-        header_frame.pack(side=tk.TOP, fill=tk.X)
-        tk.Label(header_frame, text="E-Commerce Analytics System", fg="white", bg="#2c3e50", font=("Helvetica", 16, "bold")).pack(pady=10)
-
-        # Left panel for Navigation buttons
-        nav_frame = tk.Frame(self.root, width=200, bg="#ecf0f1", relief=tk.SUNKEN, borderwidth=1)
-        nav_frame.pack(side=tk.LEFT, fill=tk.Y, padx=10, pady=10)
-
-        tk.Label(nav_frame, text="Main Menu", bg="#ecf0f1", font=("Helvetica", 13, "bold")).pack(pady=10)
-
-        btn_style = {"font": ("Helvetica", 11), "width": 20, "pady": 5}
-        
-        tk.Button(nav_frame, text="1. Display Catalog", command=self.display_catalog, **btn_style).pack(pady=5)
-        tk.Button(nav_frame, text="2. Place Order", command=self.place_order, **btn_style).pack(pady=5)
-        tk.Button(nav_frame, text="3. View Analytics", command=self.view_analytics, **btn_style).pack(pady=5)
-        tk.Button(nav_frame, text="4. Save Report", command=self.save_orders, **btn_style).pack(pady=5)
-        tk.Button(nav_frame, text="5. Exit", command=self.exit_app, fg="red", **btn_style).pack(pady=20)
-
-        # Right panel for Text Output
-        out_frame = tk.Frame(self.root)
-        out_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=10, pady=10)
-
-        tk.Label(out_frame, text="System Output Display", font=("Helvetica", 12, "bold")).pack(anchor=tk.W)
-
-        # Scrollbar and text area
-        scrollbar = tk.Scrollbar(out_frame)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        
-        self.text_out = tk.Text(out_frame, wrap=tk.WORD, state=tk.DISABLED, font=("Courier", 12), yscrollcommand=scrollbar.set)
-        self.text_out.pack(fill=tk.BOTH, expand=True, pady=5)
-        scrollbar.config(command=self.text_out.yview)
-
-        self.log_message("Welcome to the E-Commerce Analytics System!\nSelect an option from the menu to begin.")
-
-    def log_message(self, message, clear=False):
-        """Helper method to print text securely text box widget."""
-        self.text_out.config(state=tk.NORMAL)
-        if clear:
-            self.text_out.delete(1.0, tk.END)
-        self.text_out.insert(tk.END, message + "\n")
-        self.text_out.see(tk.END)
-        self.text_out.config(state=tk.DISABLED)
 
     def display_catalog(self):
-        msg = "=" * 55 + "\n"
-        msg += f"{'Product ID':<12} | {'Product Name':<15} | {'Price':<10} | {'Stock'}\n"
-        msg += "-" * 55 + "\n"
+        print("=" * 55)
+        print(f"{'Product ID':<12} | {'Product Name':<15} | {'Price':<10} | {'Stock'}")
+        print("-" * 55)
         for p_id, details in self.product_catalog.items():
             name, price, stock = details
-            msg += f"{p_id:<12} | {name:<15} | ₹{price:<9.2f} | {stock}\n"
-        msg += "=" * 55
-        self.log_message(msg, clear=True)
+            print(f"{p_id:<12} | {name:<15} | ₹{price:<9.2f} | {stock}")
+        print("=" * 55)
 
     def place_order(self):
         try:
-            p_id = simpledialog.askstring("Place Order", "Enter Product ID:")
-            if p_id is None: return # Handled cancel
-            p_id = p_id.strip()
-            
+            p_id = input("Enter Product ID: ").strip()
+            if not p_id:
+                print("Order cancelled.")
+                return
+
             if p_id not in self.product_catalog:
-                raise KeyError(f"Product ID '{p_id}' not found in catalog.")
+                print(f"Oops! Product ID '{p_id}' wasn't found in our catalog.\n")
+                return
                 
             name, price, stock = self.product_catalog[p_id]
             
-            qty = simpledialog.askinteger("Place Order", f"Enter quantity for {name}\n(Available stock: {stock})")
-            if qty is None: return
+            qty_input = input(f"How many {name}(s) would you like? (Available: {stock}): ").strip()
+            if not qty_input:
+                print("Order cancelled.")
+                return
+            qty = int(qty_input)
             
             if qty <= 0:
-                raise ValueError("Quantity must be positive.")
+                print("Please enter a positive quantity.\n")
+                return
                 
             if qty > stock:
-                raise ValueError(f"Quantity exceeds available stock ({stock}).")
+                print(f"Sorry, we only have {stock} in stock.\n")
+                return
                 
             order_total = price * qty
+            
+            # Apply a 10% discount for orders above ₹10,000
             if order_total > 10000:
                 order_total -= order_total * 0.10
                 
-            # Final Bill Amount rounded to 2 decimal places purely mathematical
+            # Round the final bill to 2 decimal places
             final_bill = math.floor(order_total * 100 + 0.5) / 100.0
             
-            rating = simpledialog.askinteger("Feedback", "Enter rating (1-5):", minvalue=1, maxvalue=5)
-            if rating is None: return
+            rating_input = input("Please rate your experience (1-5): ").strip()
+            if not rating_input:
+                print("Order cancelled.")
+                return
+            rating = int(rating_input)
             
-            # Stock updated after all validation checks passed
+            if rating < 1 or rating > 5:
+                print("Please provide a rating between 1 and 5.\n")
+                return
+            
+            # Update stock in the catalog
             self.product_catalog[p_id] = (name, price, stock - qty)
             
+            # Record the order
             self.orders.append({
                 "Product ID": p_id,
                 "Quantity": qty,
@@ -118,27 +80,20 @@ class EcommerceApp:
                 "Rating": rating
             })
             
-            success_msg = (f"Order successful!\n"
-                           f"Product: {name}\n"
-                           f"Quantity: {qty}\n"
-                           f"Final Bill Amount: ₹{final_bill:.2f}\n"
-                           f"Rating: {rating}/5")
+            print("\nAwesome! Your order was successful.")
+            print(f"Product: {name}")
+            print(f"Quantity: {qty}")
+            print(f"Final Bill Amount: ₹{final_bill:.2f}")
+            print(f"Rating: {rating}/5\n")
             
-            messagebox.showinfo("Order Placed", success_msg)
-            self.log_message(success_msg, clear=True)
-            
-        except KeyError as ke:
-            messagebox.showerror("KeyError", f"Invalid Product: {ke}")
-        except ValueError as ve:
-            messagebox.showerror("ValueError", f"Invalid Input: {ve}")
+        except ValueError:
+            print("That doesn't look like a valid number. Please try again.\n")
         except Exception as e:
-            messagebox.showerror("Error", f"An unexpected error occurred: {e}")
+            print(f"Something went wrong: {e}\n")
 
     def view_analytics(self):
         if len(self.orders) < 3:
-            msg = f"Not enough orders to generate analytics.\n(Current: {len(self.orders)}, Required: 3)"
-            messagebox.showinfo("Analytics Summary", msg)
-            self.log_message(msg, clear=True)
+            print(f"We need at least 3 orders to generate analytics. (Current orders: {len(self.orders)})\n")
             return
             
         total_rev = sum(order["Bill Amount"] for order in self.orders)
@@ -166,30 +121,27 @@ class EcommerceApp:
         highest_rated_id = max(avg_ratings, key=avg_ratings.get)
         highest_rated_name = self.product_catalog[highest_rated_id][0]
             
-        msg = "=" * 40 + "\n"
-        msg += "        ANALYTICS SUMMARY\n"
-        msg += "=" * 40 + "\n"
-        msg += f"Total Revenue Generated : ₹{total_rev:.2f}\n"
-        msg += f"Most Frequently Ordered : {most_frequent_name} (ID: {most_frequent_id})\n"
-        msg += f"Highest Rated Product   : {highest_rated_name} (ID: {highest_rated_id})\n\n"
+        print("=" * 40)
+        print("        ANALYTICS SUMMARY")
+        print("=" * 40)
+        print(f"Total Revenue Generated : ₹{total_rev:.2f}")
+        print(f"Most Frequently Ordered : {most_frequent_name} (ID: {most_frequent_id})")
+        print(f"Highest Rated Product   : {highest_rated_name} (ID: {highest_rated_id})\n")
         
-        msg += "Average Rating per Product:\n"
+        print("Average Rating:")
         for pid, avg in avg_ratings.items():
             name = self.product_catalog[pid][0]
-            msg += f" - {name} ({pid}): {avg:.2f} / 5\n"
+            print(f" - {name} ({pid}): {avg:.2f} / 5")
             
-        msg += "\nRemaining Stock Details:\n"
+        print("\nRemaining Stock:")
         for pid, details in self.product_catalog.items():
             name, _, stock = details
-            msg += f" - {name} ({pid}): {stock} left\n"
-        msg += "=" * 40
-        
-        self.log_message(msg, clear=True)
+            print(f" - {name} ({pid}): {stock} left")
+        print("=" * 40 + "\n")
 
     def save_orders(self):
         if not self.orders:
-            messagebox.showinfo("Notice", "No orders to save.")
-            self.log_message("No orders to save.", clear=True)
+            print("No orders to save at the moment.\n")
             return
             
         try:
@@ -198,28 +150,42 @@ class EcommerceApp:
                     line = f"{order['Product ID']}, {order['Quantity']}, {order['Bill Amount']:.2f}, {order['Rating']}\n"
                     file.write(line)
                     
-            success_msg = f"{len(self.orders)} order(s) successfully saved to 'orders_report.txt'."
+            print(f"Success! {len(self.orders)} order(s) saved to 'orders_report.txt'.")
+            
+            # Clear orders after saving to avoid duplicates
             self.orders.clear()
-            success_msg += "\n> Order session cleared from memory."
+            print("Session cleared from memory.\n")
             
-            messagebox.showinfo("Success", success_msg)
-            self.log_message(success_msg, clear=True)
-            
-        except IOError as e:
-            err = f"Could not write to file. Details: {e}"
-            messagebox.showerror("IOError", err)
-            self.log_message(err, clear=True)
         except Exception as e:
-            err = f"An unexpected error occurred: {e}"
-            messagebox.showerror("Error", err)
-            self.log_message(err, clear=True)
+            print(f"Uh oh, couldn't save the orders: {e}\n")
 
-    def exit_app(self):
-        if messagebox.askyesno("Exit", "Are you sure you want to exit the E-Commerce System?"):
-            self.root.destroy()
-            sys.exit(0)
+    def run(self):
+        print("Welcome to the E-Commerce Analytics System!\n")
+        while True:
+            print("--- Main Menu ---")
+            print("1. Display Catalog")
+            print("2. Place Order")
+            print("3. View Analytics")
+            print("4. Save Report")
+            print("5. Exit")
+            
+            choice = input("\nSelect an option (1-5): ").strip()
+            print()
+            
+            if choice == "1":
+                self.display_catalog()
+            elif choice == "2":
+                self.place_order()
+            elif choice == "3":
+                self.view_analytics()
+            elif choice == "4":
+                self.save_orders()
+            elif choice == "5":
+                print("Thanks for using the E-Commerce Analytics System. See ya!")
+                sys.exit(0)
+            else:
+                print("Invalid choice. Please select an option between 1 and 5.\n")
 
 if __name__ == "__main__":
-    root = tk.Tk()
-    app = EcommerceApp(root)
-    root.mainloop()
+    app = EcommerceApp()
+    app.run()
